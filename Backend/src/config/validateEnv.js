@@ -29,13 +29,16 @@ const PRODUCTION_SECRETS = [
     ['FIREBASE_SERVICE_ACCOUNT or FIREBASE_SERVICE_ACCOUNT_PATH',
         (c) => c.firebaseServiceAccount || c.firebaseServiceAccountPath,
         'no push notification is sent — restaurants are not told about new orders'],
-    ['DELHIVERY_API_TOKEN', (c) => c.delhiveryApiToken, 'Delhivery orders cannot be created'],
-    ['DELHIVERY_CLIENT_CODE', (c) => c.delhiveryClientCode, 'Delhivery orders cannot be created'],
-    ['DELHIVERY_WEBHOOK_SECRET', (c) => c.delhiveryWebhookSecret,
-        'every Delhivery webhook is refused, so delivery status is never synced'],
-    ['DELHIVERY_WEBHOOK_URL', (c) => c.delhiveryWebhookUrl,
-        'Delhivery has no callback URL to send status updates to'],
 ];
+
+/**
+ * Delhivery credentials are not yet in PRODUCTION_SECRETS: the client code and
+ * webhook secret are still pending from the client's Delhivery onboarding.
+ * Missing values here only disable the Delhivery dispatch/webhook path
+ * (delhivery.js and delhivery-dispatch.service.js already handle an unset
+ * token/code by skipping gracefully) — they must not block the server from
+ * booting. Move these into PRODUCTION_SECRETS above once all four are set.
+ */
 
 /**
  * The project a configured service account belongs to, or '' if it cannot be
