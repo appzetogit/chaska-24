@@ -325,21 +325,7 @@ export default function AdminRouter() {
             <Route path="delivery-boy-commission" element={<DeliveryBoyCommission />} />
             <Route path="delivery-cash-limit" element={<DeliveryCashLimit />} />
             <Route path="cash-limit-settlement" element={<CashLimitSettlement />} />
-            <Route path="delivery-withdrawal" element={<DeliveryWithdrawal />} />
-            <Route path="delivery-boy-wallet" element={<DeliveryBoyWallet />} />
-            <Route path="delivery-emergency-help" element={<DeliveryEmergencyHelp />} />
-            <Route path="delivery-support-tickets" element={<DeliverySupportTickets />} />
-            <Route path="delivery-order-reassignment-requests" element={<OrderReassignmentRequests />} />
-            <Route path="delivery-partners" element={<DeliverymanList />} />
-            <Route path="delivery-partners/add" element={<AddDeliveryman />} />
-            <Route path="delivery-partners/live-tracking" element={<DeliveryLiveTracking />} />
-            <Route path="delivery-partners/join-request" element={<JoinRequest />} />
-            <Route path="delivery-partners/reviews" element={<DeliverymanReviews />} />
-            <Route path="delivery-partners/bonus" element={<DeliverymanBonus />} />
-            <Route path="delivery-partners/earning-addon" element={<EarningAddon />} />
-            <Route path="delivery-partners/earning-addon-history" element={<EarningAddonHistory />} />
-            <Route path="delivery-partners/earnings" element={<DeliveryEarnings />} />
-            <Route path="delivery-partners/duty-log" element={<DutyLog />} />
+            {/* In-house rider management disconnected in favor of the Delhivery third-party integration. */}
 
             {/* REPORTS & SETTINGS */}
             <Route path="transaction-report" element={<TransactionReport />} />

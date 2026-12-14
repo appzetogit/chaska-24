@@ -71,21 +71,26 @@ const DeliveryTrackingMap = ({
     return (API_BASE_URL || '').replace(/\/api\/v1\/?$/i, '').replace(/\/api\/?$/i, '');
   }, []);
 
-  // 1. Initial State from Order Payload
+  // 1. Initial state from the order payload. For a Delhivery order there is no
+  // socket feed (below) — the order's own refetch/poll is the only update
+  // source, so this must re-apply on every order change, not just the first.
+  const isDelhiveryOrder = Boolean(order?.delhivery?.orderId);
   useEffect(() => {
     const loc = order?.deliveryState?.currentLocation;
-    if (loc && !riderLocation) {
+    if (loc && (!riderLocation || isDelhiveryOrder)) {
       const lat = typeof loc.lat === 'number' ? loc.lat : (Array.isArray(loc.coordinates) ? Number(loc.coordinates[1]) : null);
       const lng = typeof loc.lng === 'number' ? loc.lng : (Array.isArray(loc.coordinates) ? Number(loc.coordinates[0]) : null);
       if (Number.isFinite(lat) && Number.isFinite(lng)) {
         setRiderLocation({ lat, lng, heading: loc.bearing || loc.heading || 0 });
       }
     }
-  }, [order, riderLocation]);
+  }, [order, riderLocation, isDelhiveryOrder]);
 
-  // 2. Core Data Sync (Socket + Firebase)
+  // 2. Core Data Sync (Socket + Firebase) — in-house rider path only.
+  // A Delhivery order has no rider publishing to these rooms; its location
+  // comes solely from the order payload handled in effect 1 above.
   useEffect(() => {
-    if (!trackingIds.length) return;
+    if (!trackingIds.length || isDelhiveryOrder) return;
 
     // A. FIREBASE FALLBACK
     const unsubs = trackingIds.map(id => subscribeOrderTracking(id, (data) => {
@@ -147,7 +152,7 @@ const DeliveryTrackingMap = ({
       unsubs.forEach(u => u?.());
       socketRef.current?.disconnect();
     };
-  }, [trackingIds, backendUrl, smoothLocation, riderLocation]);
+  }, [trackingIds, backendUrl, smoothLocation, riderLocation, isDelhiveryOrder]);
 
   // 3. Smooth Animation Loop (60 FPS Glide)
   useEffect(() => {

@@ -7,6 +7,8 @@ import {
   parseGeoPoint,
 } from '../../shared/geo.utils.js';
 import { fetchDrivingRoute } from '../utils/googleMaps.js';
+import { getDelhiveryQuote } from '../utils/delhivery.js';
+import { logger } from '../../../../utils/logger.js';
 import { attachOutletTimingsToRestaurants } from '../../restaurant/services/outletTimings.service.js';
 import { getRestaurantAvailabilityStatus } from '../../restaurant/helpers/restaurantAvailability.helper.js';
 import { resolveOrderCartItems } from '../helpers/order-cart-items.helper.js';
@@ -573,6 +575,29 @@ async function resolveDeliveryAddress(userId, dto) {
   return chosen || dto.deliveryAddress;
 }
 
+/**
+ * Delivery fee the customer is charged. Delhivery's own quote wins when it
+ * answers; the existing distance-band calculation is the fallback, so
+ * checkout never breaks just because Delhivery's API is briefly down.
+ */
+async function resolveDeliveryFeeWithDelhivery(feeSettings, { subtotal, distanceKm, freeDeliveryAbove, pickupPoint, dropPoint }) {
+  const bandResult = resolveUserDeliveryFee(feeSettings, { subtotal, distanceKm, freeDeliveryAbove });
+  if (bandResult.source === 'free_delivery_threshold') return bandResult;
+  if (!pickupPoint || !dropPoint) return bandResult;
+
+  const quote = await getDelhiveryQuote({ pickup: pickupPoint, drop: dropPoint });
+  if (!quote.success) {
+    logger.warn(`Delhivery quote unavailable, falling back to band pricing: ${quote.error}`);
+    return bandResult;
+  }
+
+  return {
+    deliveryFee: withSurge(quote.fare, feeSettings),
+    distanceKm: bandResult.distanceKm,
+    source: 'delhivery_quote',
+  };
+}
+
 export async function calculateOrderPricing(userId, dto, options = {}) {
   const at = options.at instanceof Date ? options.at : new Date();
   const restaurant =
@@ -645,10 +670,12 @@ export async function calculateOrderPricing(userId, dto, options = {}) {
     );
   }
 
-  const deliveryFeeResult = resolveUserDeliveryFee(feeSettings, {
+  const deliveryFeeResult = await resolveDeliveryFeeWithDelhivery(feeSettings, {
     subtotal,
     distanceKm,
     freeDeliveryAbove: restaurant.freeDeliveryAbove,
+    pickupPoint: parseGeoPoint(restaurant),
+    dropPoint: parseGeoPoint(deliveryAddress),
   });
   const deliveryFee = round2(deliveryFeeResult.deliveryFee);
   distanceKm = deliveryFeeResult.distanceKm ?? distanceKm;

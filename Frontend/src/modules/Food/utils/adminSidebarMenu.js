@@ -164,29 +164,9 @@ export const adminSidebarMenu = [
     label: "DELIVERYMAN MANAGEMENT",
     items: [
       { type: "link", label: "Delivery & Platform Fee", path: "/admin/food/fee-settings", icon: "DollarSign" },
-      { type: "link", label: "Delivery Withdrawal", path: "/admin/food/delivery-withdrawal", icon: "Wallet" },
       { type: "link", label: "Tip Management", path: "/admin/food/tip-management", icon: "Wallet" },
       { type: "link", label: "Surge Pricing", path: "/admin/food/surge-pricing", icon: "TrendingUp" },
-      { type: "link", label: "Delivery boy Wallet", path: "/admin/food/delivery-boy-wallet", icon: "PiggyBank" },
-      { type: "link", label: "Delivery Emergency Help", path: "/admin/food/delivery-emergency-help", icon: "Phone" },
-      { type: "link", label: "Delivery Support Tickets", path: "/admin/food/delivery-support-tickets", icon: "MessageSquare" },
-      { type: "link", label: "Order Reassignment Requests", path: "/admin/food/delivery-order-reassignment-requests", icon: "AlertTriangle" },
-      {
-        type: "expandable",
-        label: "Deliveryman",
-        icon: "Package",
-        subItems: [
-          { label: "New Join Request", path: "/admin/food/delivery-partners/join-request" },
-          { label: "Deliveryman List", path: "/admin/food/delivery-partners" },
-          { label: "Live Tracking", path: "/admin/food/delivery-partners/live-tracking" },
-          { label: "Duty Log", path: "/admin/food/delivery-partners/duty-log" },
-          { label: "Deliveryman Reviews", path: "/admin/food/delivery-partners/reviews" },
-          { label: "Bonus", path: "/admin/food/delivery-partners/bonus" },
-          { label: "Earning Addon", path: "/admin/food/delivery-partners/earning-addon" },
-          { label: "Earning Addon History", path: "/admin/food/delivery-partners/earning-addon-history" },
-          { label: "Delivery Earning", path: "/admin/food/delivery-partners/earnings" },
-        ],
-      },
+      // In-house rider management disconnected in favor of the Delhivery third-party integration.
     ],
   },
   {

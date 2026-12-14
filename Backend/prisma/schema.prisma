@@ -1478,6 +1478,15 @@ model FoodOrder {
   riderLng          Float?
   lastRiderLocation Unsupported("geography(Point, 4326)")?
 
+  // ── Delhivery (third-party delivery provider) ──
+  delhiveryOrderId          String?
+  delhiveryFulfilmentStatus String?
+  delhiveryTrackingUrl      String?
+  delhiveryRiderName        String?
+  delhiveryRiderPhone       String?
+  delhiveryRiderLat         Float?
+  delhiveryRiderLng         Float?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1508,6 +1517,7 @@ model FoodOrder {
   @@index([dispatchStatus, orderStatus])
   @@index([dispatchStatus, orderStatus, updatedAt(sort: Desc)])
   @@index([dispatchDeliveryPartnerId, dispatchStatus, updatedAt(sort: Desc)])
+  @@index([delhiveryOrderId])
   @@index([paymentStatus, createdAt(sort: Desc)])
   @@index([paymentMethod, createdAt(sort: Desc)])
   @@index([zoneId])

@@ -4,7 +4,7 @@ import io from "socket.io-client"
 import { FileText, Package } from "lucide-react"
 import { adminAPI } from "@food/api"
 import { API_BASE_URL } from "@food/api/config"
-import { toast } from "sonner"
+import { toast } from "sonner"
 import { usePaginationParams } from "@food/hooks/usePaginationParams"
 import OrdersTopbar from "@food/components/admin/orders/OrdersTopbar"
 import OrdersTable from "@food/components/admin/orders/OrdersTable"
@@ -694,10 +694,12 @@ export default function OrdersPage({ statusKey = "all" }) {
 
       const dp = order.dispatch?.deliveryPartnerId
       const deliveryPartnerName =
+        order.delivery?.riderName ||
         order.deliveryPartnerName ||
         dp?.name ||
         ""
       const deliveryPartnerPhone =
+        order.delivery?.riderPhone ||
         order.deliveryPartnerPhone ||
         dp?.phone ||
         ""

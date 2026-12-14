@@ -119,10 +119,10 @@ export default function App() {
             }
           />
 
-          {/* Delivery Module - Already mapped to /delivery */}
+          {/* Delivery Module - in-house rider app disconnected; Delhivery (third-party) now handles delivery */}
           <Route
             path="delivery/*"
-            element={<DeliveryRouter />}
+            element={<Navigate to="/" replace />}
           />
 
           {/* Legacy Redirects & Fallbacks - use absolute path to avoid /user appended in a loop */}

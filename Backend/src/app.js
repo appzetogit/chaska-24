@@ -68,7 +68,7 @@ app.use(responseTimeLogger);
  * JSON.stringify(req.body) only matches by luck — and fails closed when it does
  * not, which reads as a rejected webhook rather than as a bug.
  */
-const SIGNED_WEBHOOK_PATHS = ['/webhook/razorpay', '/api/deploy'];
+const SIGNED_WEBHOOK_PATHS = ['/webhook/razorpay', '/webhook/delhivery', '/api/deploy'];
 
 app.use(express.json({
     verify: (req, _res, buf) => {

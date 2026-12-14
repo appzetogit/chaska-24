@@ -19,6 +19,7 @@ import * as adminController from '../modules/food/admin/controllers/admin.contro
 import { requireRoles } from '../core/roles/role.middleware.js';
 import { getQueuesController } from '../controllers/queue.controller.js';
 import webhookRoutes from '../core/payments/routes/webhook.routes.js'; // ✅ NEW
+import delhiveryWebhookRoutes from '../modules/food/orders/routes/delhiveryWebhook.routes.js';
 import searchRoutes from '../modules/food/search/routes/search.routes.js';
 import chatRoutes from '../modules/food/chat/routes/chat.routes.js';
 import { requireAdminPermission } from '../core/roles/adminPermission.middleware.js';
@@ -43,7 +44,9 @@ router.use('/v1/food/auth', authRoutes);
 
 // Backward-compatible auth routes (legacy)
 router.use('/v1/auth', authRoutes);
-router.use('/v1/food/delivery', deliveryRoutes);
+// In-house rider app API disconnected in favor of the Delhivery third-party
+// integration — route file kept, just not mounted.
+// router.use('/v1/food/delivery', deliveryRoutes);
 router.use('/v1/food/restaurant', restaurantRoutes);
 // Landing & hero-banners for Food user app (paths start with /food/hero-banners/...)
 router.use('/v1/food', landingRoutes);
@@ -86,6 +89,7 @@ router.use('/v1/food/chat', authMiddleware, requireRoles('USER', 'RESTAURANT', '
 router.use('/v1/food/orders', authMiddleware, requireRoles('USER'), orderUserRoutes);
 router.use('/v1/food/payments', authMiddleware, paymentRoutes);
 router.use('/v1/payments/webhook', webhookRoutes); // ✅ NEW: Public Webhook
+router.use('/v1/delivery/webhook', delhiveryWebhookRoutes); // Public: Delhivery status callbacks
 router.use('/v1/fcm-tokens', fcmRoutes);
 router.use('/fcm-tokens', fcmRoutes);
 

@@ -142,8 +142,19 @@ export function toOrder(row) {
             reachedDropAt: row.reachedDropAt,
             pickedUpAt: row.pickedUpAt,
             deliveredAt: row.deliveredAt,
-            billImageUrl: row.billImageUrl
+            billImageUrl: row.billImageUrl,
+            // Set only for Delhivery-dispatched orders (webhook-fed); the
+            // in-house rider path reports its own location over the socket.
+            currentLocation: geoPoint(row.delhiveryRiderLat, row.delhiveryRiderLng)
         },
+
+        delhivery: row.delhiveryOrderId ? {
+            orderId: row.delhiveryOrderId,
+            fulfilmentStatus: row.delhiveryFulfilmentStatus,
+            trackingUrl: row.delhiveryTrackingUrl,
+            riderName: row.delhiveryRiderName,
+            riderPhone: row.delhiveryRiderPhone
+        } : null,
 
         statusHistory: row.statusHistory || [],
 

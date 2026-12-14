@@ -140,6 +140,15 @@ export const config = {
     razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET,
     razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET, // ✅ NEW
 
+    // Delhivery (third-party delivery provider) — One Delhivery dashboard issues
+    // a single static API token; there is no clientId/clientSecret OAuth exchange.
+    delhiveryBaseUrl: process.env.DELHIVERY_BASE_URL || 'https://ztietgya0i.logistax.io',
+    delhiveryApiToken: process.env.DELHIVERY_API_TOKEN,
+    delhiveryClientCode: process.env.DELHIVERY_CLIENT_CODE,
+    delhiveryWebhookSecret: process.env.DELHIVERY_WEBHOOK_SECRET,
+    delhiveryWebhookUrl: process.env.DELHIVERY_WEBHOOK_URL,
+    delhiveryVehicleMode: process.env.DELHIVERY_VEHICLE_MODE || '2-wheeler',
+
     // Email (SMTP) – for admin forgot password OTP etc.
     emailHost: process.env.EMAIL_HOST,
     emailPort: Number(process.env.EMAIL_PORT) || 587,

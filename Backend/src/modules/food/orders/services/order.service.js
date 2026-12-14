@@ -28,6 +28,7 @@ import {
 } from './order-pricing.service.js';
 import { normalizeDeliveryAddress } from '../../shared/geo.utils.js';
 import * as dispatchService from './order-dispatch.service.js';
+import { dispatchToDelhivery } from './delhivery-dispatch.service.js';
 import * as deliveryService from './order-delivery.service.js';
 import * as paymentService from './order-payment.service.js';
 import {
@@ -1981,11 +1982,12 @@ export async function updateOrderStatusRestaurant(orderId, restaurantId, orderSt
         (String(orderStatus) === "preparing" || String(orderStatus) === "confirmed") &&
         String(from) !== "preparing" && String(from) !== "confirmed"
       ) {
-        // Dispatch runs in the background, not inside the request: tryAutoAssign does
-        // a geo query, a Directions call and an FCM batch. Awaiting all of that made
-        // accepting an order take up to 2.7s, which reads as an unresponsive button.
-        void tryAutoAssign(order.id).catch((err) => {
-          logger.warn(`Auto-assign in updateOrderStatusRestaurant failed: ${err?.message || err}`);
+        // In-house rider dispatch is retired in favour of Delhivery. Runs in the
+        // background, not inside the request: it's an outbound API call, and
+        // awaiting it here would make accepting an order wait on Delhivery's
+        // response time.
+        void dispatchToDelhivery(order.id).catch((err) => {
+          logger.warn(`Delhivery dispatch in updateOrderStatusRestaurant failed: ${err?.message || err}`);
         });
       }
 
@@ -2514,12 +2516,12 @@ export async function updateOrderStatusAdmin(orderId, orderStatus, note = "", ad
         String(from) !== "preparing" && String(from) !== "confirmed"
       ) {
         try {
-          await tryAutoAssign(order.id);
+          await dispatchToDelhivery(order.id);
           updated = toOrder(
             await prisma.foodOrder.findUnique({ where: { id: order.id }, include: orderInclude }),
           );
         } catch (err) {
-          logger.warn(`Auto-assign in updateOrderStatusAdmin failed: ${err?.message || err}`);
+          logger.warn(`Delhivery dispatch in updateOrderStatusAdmin failed: ${err?.message || err}`);
         }
       }
     }

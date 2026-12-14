@@ -459,7 +459,7 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order }) {
           )}
 
           {/* Delivery Partner Information */}
-          {(order.deliveryPartnerName || order.deliveryPartnerPhone) && (
+          {(order.deliveryPartnerName || order.deliveryPartnerPhone || order.delivery?.orderId) && (
             <div className="border-t border-slate-200 pt-4">
               <h3 className="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-2">
                 <Truck className="w-4 h-4" />
@@ -476,6 +476,25 @@ export default function ViewOrderDialog({ isOpen, onOpenChange, order }) {
                   <div className="space-y-1">
                     <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Phone</p>
                     <p className="text-sm font-medium text-slate-900">{order.deliveryPartnerPhone}</p>
+                  </div>
+                )}
+                {order.delivery?.orderId && (
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Delhivery Status</p>
+                    <p className="text-sm font-medium text-slate-900">{order.delivery.fulfilmentStatus || 'pending'}</p>
+                  </div>
+                )}
+                {order.delivery?.trackingUrl && (
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tracking</p>
+                    <a
+                      href={order.delivery.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-[#3F4726] underline"
+                    >
+                      View on Delhivery
+                    </a>
                   </div>
                 )}
               </div>
