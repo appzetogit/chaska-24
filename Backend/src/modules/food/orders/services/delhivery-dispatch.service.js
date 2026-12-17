@@ -29,25 +29,20 @@ export async function dispatchToDelhivery(orderId) {
   const result = await createDelhiveryOrder({
     orderId: order.order_id || order.id,
     pickupDetails: {
-      contact: {
-        name: order.restaurant?.restaurantName || 'Restaurant',
-        phone: order.restaurant?.ownerPhone || '',
-      },
-      geoLocation: { lat: pickupPoint.lat, lng: pickupPoint.lng },
+      name: order.restaurant?.restaurantName || 'Restaurant',
+      phone: order.restaurant?.ownerPhone || '',
+      lat: pickupPoint.lat,
+      lng: pickupPoint.lng,
       address: order.restaurant?.formattedAddress || order.restaurant?.addressLine1 || '',
     },
     dropDetails: {
-      contact: {
-        name: order.addrFullName || order.addrName || order.user?.name || 'Customer',
-        phone: order.addrPhone || order.user?.phone || '',
-      },
-      geoLocation: { lat: dropPoint.lat, lng: dropPoint.lng },
+      name: order.addrFullName || order.addrName || order.user?.name || 'Customer',
+      phone: order.addrPhone || order.user?.phone || '',
+      lat: dropPoint.lat,
+      lng: dropPoint.lng,
       address: order.addrStreet || '',
     },
-    itemDetails: (order.items || []).map((item) => ({
-      name: item.name,
-      quantity: item.quantity,
-    })),
+    itemDetails: (order.items || []).map((item) => `${item.quantity} x ${item.name}`),
     paymentType: String(order.paymentMethod || '').toLowerCase() === 'cash' ? 'COD' : 'PrePaid',
   });
 

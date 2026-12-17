@@ -42,6 +42,10 @@ function toAllowedCancelReason(reason) {
   return ALLOWED_CANCEL_REASONS.includes(normalized) ? normalized : 'service is no longer required';
 }
 
+function requestId() {
+  return `chaska-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 async function fetchWithTimeout(url, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -54,13 +58,61 @@ async function fetchWithTimeout(url, options = {}) {
 }
 
 /**
- * One Delhivery issues a single static API token from its dashboard — no
- * clientId/clientSecret OAuth exchange, so there is nothing to fetch or cache.
+ * Create Token API (clientId/clientSecret -> accessToken, 24h). Cached
+ * in-memory and refreshed a little early so callers never race an expiry.
  */
+let cachedToken = null;
+let cachedTokenExpiresAt = 0;
+
+async function getDelhiveryToken() {
+  if (cachedToken && Date.now() < cachedTokenExpiresAt) return cachedToken;
+
+  if (!config.delhiveryClientId || !config.delhiveryClientSecret) {
+    logger.warn('Delhivery clientId/clientSecret missing. Cannot fetch access token.');
+    return null;
+  }
+
+  try {
+    const res = await fetchWithTimeout(
+      `${config.delhiveryBaseUrl}/core/api/v1/aaa/auth/client-credentials`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-COREOS-REQUEST-ID': requestId(),
+        },
+        body: JSON.stringify({
+          clientId: config.delhiveryClientId,
+          clientSecret: config.delhiveryClientSecret,
+          audience: 'platform:app:coreos',
+        }),
+      },
+    );
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.data?.accessToken) {
+      logger.error(`Delhivery Create Token failed: HTTP ${res.status} ${JSON.stringify(data)}`);
+      return null;
+    }
+
+    cachedToken = data.data.accessToken;
+    const expiresInMs = Number(data.data.expiresIn || 86400) * 1000;
+    cachedTokenExpiresAt = Date.now() + expiresInMs - 60_000; // refresh 1 min early
+    return cachedToken;
+  } catch (err) {
+    logger.error(`Delhivery Create Token request failed: ${err.message}`);
+    return null;
+  }
+}
+
 async function delhiveryRequest(path, { method = 'GET', body } = {}) {
-  if (!config.delhiveryApiToken || !config.delhiveryClientCode) {
-    logger.warn('Delhivery credentials missing. Request skipped.');
-    return { success: false, data: null, error: 'Delhivery credentials not configured' };
+  if (!config.delhiveryClientCode) {
+    logger.warn('DELHIVERY_CLIENT_CODE missing. Request skipped.');
+    return { success: false, data: null, error: 'Delhivery client code not configured' };
+  }
+
+  const token = await getDelhiveryToken();
+  if (!token) {
+    return { success: false, data: null, error: 'Delhivery access token unavailable' };
   }
 
   try {
@@ -68,17 +120,19 @@ async function delhiveryRequest(path, { method = 'GET', body } = {}) {
       method,
       headers: {
         'Content-Type': 'application/json',
-        'X-COREOS-ACCESS': `Bearer ${config.delhiveryApiToken}`,
-        'X-COREOS-REQUEST-ID': `chaska-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+        'X-COREOS-ACCESS': token,
+        'X-COREOS-REQUEST-ID': requestId(),
         'X-CLIENT-CODE': config.delhiveryClientCode,
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const data = await res.json().catch(() => null);
 
+    if (res.status === 401) cachedToken = null; // expired/invalid — force refresh next call
+
     if (!res.ok) {
       logger.warn(`Delhivery API ${path} returned ${res.status}: ${JSON.stringify(data)}`);
-      return { success: false, data, error: data?.message || `HTTP ${res.status}` };
+      return { success: false, data, error: data?.error?.message || data?.message || `HTTP ${res.status}` };
     }
     return { success: true, data, error: null };
   } catch (err) {
@@ -88,7 +142,7 @@ async function delhiveryRequest(path, { method = 'GET', body } = {}) {
 }
 
 /** Delivery fare quote for a pickup/drop pair. Returns null fare when unavailable. */
-export async function getDelhiveryQuote({ pickup, drop }) {
+export async function getDelhiveryQuote({ pickup, drop, customerName, customerPhone }) {
   if (!pickup?.lat || !pickup?.lng || !drop?.lat || !drop?.lng) {
     return { success: false, fare: null, error: 'Missing pickup/drop coordinates' };
   }
@@ -96,14 +150,19 @@ export async function getDelhiveryQuote({ pickup, drop }) {
   const result = await delhiveryRequest('/local/api/proxy/v1/shipper/pricing/quote', {
     method: 'POST',
     body: {
-      pickupDetails: { geoLocation: { lat: pickup.lat, lng: pickup.lng } },
-      dropDetails: { geoLocation: { lat: drop.lat, lng: drop.lng } },
+      pickupDetails: { geoLocation: { latitude: String(pickup.lat), longitude: String(pickup.lng) } },
+      dropDetails: { geoLocation: { latitude: String(drop.lat), longitude: String(drop.lng) } },
+      customerDetails: {
+        customerName: customerName || 'Customer',
+        countryCode: '+91',
+        phoneNumber: customerPhone || '',
+      },
     },
   });
 
   if (!result.success) return { success: false, fare: null, error: result.error };
 
-  const vehicles = Array.isArray(result.data?.vehicles) ? result.data.vehicles : [];
+  const vehicles = Array.isArray(result.data?.data?.vehicles) ? result.data.data.vehicles : [];
   const preferred = vehicles.find((v) => v.type === config.delhiveryVehicleMode) || vehicles[0];
   const fare = Number(preferred?.fare?.amount);
 
@@ -114,7 +173,13 @@ export async function getDelhiveryQuote({ pickup, drop }) {
   };
 }
 
-/** Creates a Delhivery order. Caller already decided the order is ready to ship. */
+/**
+ * Creates a Delhivery order. Caller already decided the order is ready to ship.
+ *
+ * pickupDetails/dropDetails here use this util's own simplified shape (name,
+ * phone, lat, lng, address) — translated below into the API's documented
+ * contactDetails/geoLocation payload shape.
+ */
 export async function createDelhiveryOrder({ orderId, pickupDetails, dropDetails, itemDetails, paymentType }) {
   if (!config.delhiveryWebhookUrl) {
     return { success: false, data: null, error: 'DELHIVERY_WEBHOOK_URL not configured' };
@@ -123,10 +188,29 @@ export async function createDelhiveryOrder({ orderId, pickupDetails, dropDetails
   const result = await delhiveryRequest('/local/api/proxy/v1/shipper/orders/create', {
     method: 'POST',
     body: {
-      clientOrderId: String(orderId),
-      pickupDetails,
-      dropDetails,
-      itemDetails,
+      clientReferenceOrderId: String(orderId),
+      pickupDetails: {
+        contactDetails: {
+          shipperName: pickupDetails.name,
+          countryCode: '+91',
+          phoneNumber: pickupDetails.phone,
+        },
+        address1: pickupDetails.address || 'NA',
+        geoLocation: { latitude: String(pickupDetails.lat), longitude: String(pickupDetails.lng) },
+      },
+      dropDetails: {
+        contactDetails: {
+          consigneeName: dropDetails.name,
+          countryCode: '+91',
+          phoneNumber: dropDetails.phone,
+        },
+        address1: dropDetails.address || 'NA',
+        geoLocation: { latitude: String(dropDetails.lat), longitude: String(dropDetails.lng) },
+      },
+      itemDetails: {
+        description: itemDetails,
+        value: 1,
+      },
       vehicleMode: config.delhiveryVehicleMode,
       paymentType: paymentType || 'PrePaid',
       metadata: { readyToShip: true },
