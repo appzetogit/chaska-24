@@ -11,6 +11,11 @@ import { logger } from '../../../../utils/logger.js';
 
 const TIMEOUT_MS = 8000;
 
+/** Delhivery rejects geoLocation values with more than 6 decimal places. */
+function toGeoCoord(value) {
+  return Number(value).toFixed(6);
+}
+
 /** fulfilmentStatus (Delhivery) → OrderStatus (Chaska). */
 export const DELHIVERY_STATUS_TO_ORDER_STATUS = {
   pending: 'confirmed',
@@ -150,8 +155,8 @@ export async function getDelhiveryQuote({ pickup, drop, customerName, customerPh
   const result = await delhiveryRequest('/local/api/proxy/v1/shipper/pricing/quote', {
     method: 'POST',
     body: {
-      pickupDetails: { geoLocation: { latitude: String(pickup.lat), longitude: String(pickup.lng) } },
-      dropDetails: { geoLocation: { latitude: String(drop.lat), longitude: String(drop.lng) } },
+      pickupDetails: { geoLocation: { latitude: toGeoCoord(pickup.lat), longitude: toGeoCoord(pickup.lng) } },
+      dropDetails: { geoLocation: { latitude: toGeoCoord(drop.lat), longitude: toGeoCoord(drop.lng) } },
       customerDetails: {
         customerName: customerName || 'Customer',
         countryCode: '+91',
@@ -196,7 +201,7 @@ export async function createDelhiveryOrder({ orderId, pickupDetails, dropDetails
           phoneNumber: pickupDetails.phone,
         },
         address1: pickupDetails.address || 'NA',
-        geoLocation: { latitude: String(pickupDetails.lat), longitude: String(pickupDetails.lng) },
+        geoLocation: { latitude: toGeoCoord(pickupDetails.lat), longitude: toGeoCoord(pickupDetails.lng) },
       },
       dropDetails: {
         contactDetails: {
@@ -205,7 +210,7 @@ export async function createDelhiveryOrder({ orderId, pickupDetails, dropDetails
           phoneNumber: dropDetails.phone,
         },
         address1: dropDetails.address || 'NA',
-        geoLocation: { latitude: String(dropDetails.lat), longitude: String(dropDetails.lng) },
+        geoLocation: { latitude: toGeoCoord(dropDetails.lat), longitude: toGeoCoord(dropDetails.lng) },
       },
       itemDetails: {
         description: itemDetails,
