@@ -580,12 +580,12 @@ async function resolveDeliveryAddress(userId, dto) {
  * answers; the existing distance-band calculation is the fallback, so
  * checkout never breaks just because Delhivery's API is briefly down.
  */
-async function resolveDeliveryFeeWithDelhivery(feeSettings, { subtotal, distanceKm, freeDeliveryAbove, pickupPoint, dropPoint }) {
+async function resolveDeliveryFeeWithDelhivery(feeSettings, { subtotal, distanceKm, freeDeliveryAbove, pickupPoint, dropPoint, customerName, customerPhone }) {
   const bandResult = resolveUserDeliveryFee(feeSettings, { subtotal, distanceKm, freeDeliveryAbove });
   if (bandResult.source === 'free_delivery_threshold') return bandResult;
   if (!pickupPoint || !dropPoint) return bandResult;
 
-  const quote = await getDelhiveryQuote({ pickup: pickupPoint, drop: dropPoint });
+  const quote = await getDelhiveryQuote({ pickup: pickupPoint, drop: dropPoint, customerName, customerPhone });
   if (!quote.success) {
     logger.warn(`Delhivery quote unavailable, falling back to band pricing: ${quote.error}`);
     return bandResult;
@@ -676,6 +676,8 @@ export async function calculateOrderPricing(userId, dto, options = {}) {
     freeDeliveryAbove: restaurant.freeDeliveryAbove,
     pickupPoint: parseGeoPoint(restaurant),
     dropPoint: parseGeoPoint(deliveryAddress),
+    customerName: deliveryAddress?.fullName || deliveryAddress?.name,
+    customerPhone: deliveryAddress?.phone,
   });
   const deliveryFee = round2(deliveryFeeResult.deliveryFee);
   distanceKm = deliveryFeeResult.distanceKm ?? distanceKm;
