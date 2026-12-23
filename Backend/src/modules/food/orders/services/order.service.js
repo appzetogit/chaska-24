@@ -2445,7 +2445,15 @@ export async function updateOrderStatusAdmin(orderId, orderStatus, note = "", ad
 
   let updated = toOrder(await prisma.foodOrder.update({
     where: { id: order.id },
-    data: { orderStatus, ...(codBecomesPaid ? { paymentStatus: 'paid' } : {}), ...refundPatch },
+    data: {
+      orderStatus,
+      // Same reason updateOrderStatusRestaurant clears this: left set past
+      // acceptance, the expiry sweep would later auto-cancel this order --
+      // including one already dispatched to Delhivery -- as "not accepted".
+      acceptanceDeadlineAt: null,
+      ...(codBecomesPaid ? { paymentStatus: 'paid' } : {}),
+      ...refundPatch,
+    },
     include: orderInclude,
   }));
 

@@ -3,6 +3,7 @@ import { prisma } from '../../../../config/prisma.js';
 import { config } from '../../../../config/env.js';
 import { logger } from '../../../../utils/logger.js';
 import { mapDelhiveryStatusToOrderStatus } from '../utils/delhivery.js';
+import { updateOrderStatusAdmin } from '../services/order.service.js';
 
 /**
  * Delhivery webhook handler. Same shape as razorpayWebhook.controller.js:
@@ -51,6 +52,23 @@ export const handleDelhiveryWebhook = async (req, res) => {
         }
 
         const mappedStatus = mapDelhiveryStatusToOrderStatus(fulfilmentStatus);
+        const isCancellation = mappedStatus && String(mappedStatus).includes('cancel');
+
+        if (isCancellation && !String(order.orderStatus).includes('cancel')) {
+            // Delhivery cancelled the shipment on its own (e.g. no rider found).
+            // Route through the normal admin-cancel path so the refund, the
+            // user/restaurant notification and the status history all happen,
+            // the same as any other cancellation -- a raw status flip here
+            // used to leave an online-paid customer unrefunded with no record
+            // of why.
+            await prisma.foodOrder.update({
+                where: { id: order.id },
+                data: { delhiveryFulfilmentStatus: String(fulfilmentStatus || '') },
+            });
+            await updateOrderStatusAdmin(order.id, mappedStatus, 'Cancelled by Delhivery', null, { byRole: 'SYSTEM' });
+            logger.info(`Delhivery Webhook: Order ${order.order_id} cancelled by Delhivery (${fulfilmentStatus})`);
+            return res.status(200).json({ status: 'ok' });
+        }
 
         await prisma.foodOrder.update({
             where: { id: order.id },

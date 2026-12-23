@@ -510,24 +510,15 @@ export default function OrdersTable({
                           <span>Resend</span>
                         </button>
                       ) : null}
-                      {onDeassignAndResend ? (
+                      {/* In-house delivery partners are retired in favour of Delhivery,
+                          so dispatchDeliveryPartnerId never gets set on a real order
+                          any more -- this action can no longer do anything useful. */}
+                      {onDeassignAndResend && canDeassignAndResend(order) ? (
                         <button
-                          onClick={() =>
-                            canDeassignAndResend(order) && onDeassignAndResend(order)
-                          }
-                          disabled={
-                            actionLoadingOrderId === (order.id || order.orderId) ||
-                            !canDeassignAndResend(order)
-                          }
-                          className={`inline-flex items-center justify-center gap-1 rounded px-3 py-1.5 text-xs font-medium transition-colors ${canDeassignAndResend(order)
-                              ? "bg-red-600 text-white hover:bg-red-700"
-                              : "bg-slate-100 text-slate-400 cursor-not-allowed"
-                            } disabled:cursor-not-allowed disabled:opacity-60`}
-                          title={
-                            canDeassignAndResend(order)
-                              ? "Remove the current delivery partner and resend this order"
-                              : "Available only for an accepted delivery before pickup"
-                          }
+                          onClick={() => onDeassignAndResend(order)}
+                          disabled={actionLoadingOrderId === (order.id || order.orderId)}
+                          className="inline-flex items-center justify-center gap-1 rounded px-3 py-1.5 text-xs font-medium transition-colors bg-red-600 text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          title="Remove the current delivery partner and resend this order"
                         >
                           {actionLoadingOrderId === (order.id || order.orderId) ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

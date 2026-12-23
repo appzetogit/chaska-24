@@ -77,7 +77,16 @@ export async function cancelDelhiveryDispatch(orderId, reason) {
 
   const result = await cancelDelhiveryOrder({ delhiveryOrderId: order.delhiveryOrderId, reason });
   if (!result.success) {
+    // The order's own cancellation (and refund) already went through by the
+    // time this runs -- Delhivery refusing (e.g. the shipment is already
+    // picked up) does not get undone here. Recorded on the order itself, not
+    // only in logs, so it surfaces in the admin order view for manual
+    // follow-up instead of staying silent.
     logger.error(`cancelDelhiveryDispatch: order ${orderId} Delhivery cancel failed: ${result.error}`);
+    await prisma.foodOrder.update({
+      where: { id: order.id },
+      data: { delhiveryFulfilmentStatus: 'cancel_failed' },
+    }).catch(() => {});
     return;
   }
 
