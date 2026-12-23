@@ -71,6 +71,11 @@ export default function SupportChat({
   // chat" must not fork the conversation, and the server derives the same id
   // from the same two parties either way.
   useEffect(() => {
+    if (!token) {
+      setLoading(false)
+      return
+    }
+
     let cancelled = false
 
     const open = async () => {
@@ -109,7 +114,7 @@ export default function SupportChat({
     return () => {
       cancelled = true
     }
-  }, [requestConfig, orderId])
+  }, [requestConfig, orderId, token])
 
   const handleIncoming = useCallback((payload) => {
     const message = payload?.message || payload
@@ -187,7 +192,11 @@ export default function SupportChat({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {loading ? (
+        {!token ? (
+          <p className="py-10 text-center text-sm text-slate-500">
+            Please log in to chat with support.
+          </p>
+        ) : loading ? (
           <div className="flex h-full items-center justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
           </div>
@@ -240,6 +249,7 @@ export default function SupportChat({
         )}
       </div>
 
+      {token && (
       <div className="border-t border-slate-200 p-4">
         {pending.length ? (
           <div className="mb-3 flex flex-wrap gap-2">
@@ -310,6 +320,7 @@ export default function SupportChat({
           </button>
         </div>
       </div>
+      )}
 
       {lightbox ? (
         <div
