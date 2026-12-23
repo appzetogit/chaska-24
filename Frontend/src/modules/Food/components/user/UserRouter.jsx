@@ -282,13 +282,18 @@ export default function UserRouter() {
             }
           />
 
-          {/* Public Legal Policies (stay public) */}
+          {/* Public Legal Policies (stay public). Also exposed at a plain
+              top-level path (no /profile/) for sharing outside the app --
+              app store listings, support emails -- where a URL that reads
+              as part of the account settings would be confusing. */}
           <Route path="profile/terms" element={<Terms />} />
           <Route path="profile/privacy" element={<Privacy />} />
 <Route path="profile/help-content" element={<CMSHelpSupport />} />
           <Route path="profile/refund" element={<Refund />} />
           <Route path="profile/shipping" element={<Shipping />} />
           <Route path="profile/cancellation" element={<Cancellation />} />
+          <Route path="terms" element={<Terms />} />
+          <Route path="privacy" element={<Privacy />} />
 
           {/* Auth - User login is centralized at /user/auth/login */}
           <Route path="auth/login" element={<SignIn />} />
