@@ -28,7 +28,7 @@ import {
 } from './order-pricing.service.js';
 import { normalizeDeliveryAddress } from '../../shared/geo.utils.js';
 import * as dispatchService from './order-dispatch.service.js';
-import { dispatchToDelhivery } from './delhivery-dispatch.service.js';
+import { dispatchToDelhivery, cancelDelhiveryDispatch } from './delhivery-dispatch.service.js';
 import * as deliveryService from './order-delivery.service.js';
 import * as paymentService from './order-payment.service.js';
 import {
@@ -1857,6 +1857,12 @@ export async function updateOrderStatusRestaurant(orderId, restaurantId, orderSt
     note: note || "",
   });
 
+  if (targetStatus.includes("cancel")) {
+    void cancelDelhiveryDispatch(order.id, note).catch((err) => {
+      logger.warn(`Delhivery cancel in updateOrderStatusRestaurant failed: ${err?.message || err}`);
+    });
+  }
+
   if (String(orderStatus) === "delivered") {
     try {
       const ledgerKind = codBecomesPaid ? "cod_marked_paid_on_delivery" : "payment_snapshot_sync";
@@ -2432,6 +2438,9 @@ export async function updateOrderStatusAdmin(orderId, orderStatus, note = "", ad
       logger.warn(`Admin cancellation refund failed for order ${order.id}: ${err?.message || err}`);
       refundPatch = { refundStatus: "failed", refundAmount: order.total || 0 };
     }
+    void cancelDelhiveryDispatch(order.id, note).catch((err) => {
+      logger.warn(`Delhivery cancel in updateOrderStatusAdmin failed: ${err?.message || err}`);
+    });
   }
 
   let updated = toOrder(await prisma.foodOrder.update({

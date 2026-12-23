@@ -1,6 +1,6 @@
 import { prisma } from '../../../../config/prisma.js';
 import { logger } from '../../../../utils/logger.js';
-import { createDelhiveryOrder } from '../utils/delhivery.js';
+import { createDelhiveryOrder, cancelDelhiveryOrder } from '../utils/delhivery.js';
 import { parseGeoPoint } from '../../shared/geo.utils.js';
 
 /**
@@ -60,4 +60,30 @@ export async function dispatchToDelhivery(orderId) {
     },
   });
   logger.info(`dispatchToDelhivery: order ${orderId} -> Delhivery order ${result.data.delhiveryOrderId}`);
+}
+
+/**
+ * Tells Delhivery to cancel a dispatched order. Fire-and-forget, same as
+ * dispatchToDelhivery: a failed Delhivery cancellation must not fail the
+ * caller's own (already-applied) order cancellation.
+ */
+export async function cancelDelhiveryDispatch(orderId, reason) {
+  const order = await prisma.foodOrder.findUnique({
+    where: { id: String(orderId) },
+    select: { id: true, delhiveryOrderId: true, delhiveryFulfilmentStatus: true },
+  });
+  if (!order?.delhiveryOrderId) return; // never dispatched, nothing to cancel
+  if (order.delhiveryFulfilmentStatus === 'cancelled') return; // already cancelled
+
+  const result = await cancelDelhiveryOrder({ delhiveryOrderId: order.delhiveryOrderId, reason });
+  if (!result.success) {
+    logger.error(`cancelDelhiveryDispatch: order ${orderId} Delhivery cancel failed: ${result.error}`);
+    return;
+  }
+
+  await prisma.foodOrder.update({
+    where: { id: order.id },
+    data: { delhiveryFulfilmentStatus: 'cancelled' },
+  });
+  logger.info(`cancelDelhiveryDispatch: order ${orderId} -> Delhivery order ${order.delhiveryOrderId} cancelled`);
 }
