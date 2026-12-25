@@ -169,7 +169,6 @@ export async function getDashboardStats(query = {}) {
         addonsTotal,
         customersTotal,
         recentPendingRestaurants,
-        recentPendingDelivery,
         recentPendingOrders,
         recentDeliveredOrders,
         recentCancelledOrders,
@@ -200,11 +199,6 @@ export async function getDashboardStats(query = {}) {
             where: { ...restaurantWhere, status: 'pending' },
             orderBy: { createdAt: 'desc' }, take: 5,
             select: { restaurantName: true, createdAt: true },
-        }),
-        prisma.foodDeliveryPartner.findMany({
-            where: { status: 'pending' },
-            orderBy: { createdAt: 'desc' }, take: 5,
-            select: { name: true, createdAt: true },
         }),
         prisma.foodOrder.findMany({
             where: { ...orderWhere, orderStatus: { in: PENDING_ORDER_STATUSES } },
@@ -240,8 +234,9 @@ export async function getDashboardStats(query = {}) {
     const liveSignals = [
         ...recentPendingRestaurants.map((r) =>
             signal('restaurant', 'New Restaurant Request', `${r.restaurantName} is waiting for approval`, r.createdAt)),
-        ...recentPendingDelivery.map((d) =>
-            signal('delivery', 'New Delivery Partner', `${d.name} requested to join`, d.createdAt)),
+        // In-house delivery-partner join requests dropped from the feed: Delhivery
+        // is the sole delivery provider now, so a new one signing up is not a
+        // signal an admin needs to act on.
         ...recentPendingOrders.map((o) =>
             signal('order_pending', 'New Order Received', `Order #${o.orderId} is pending`, o.createdAt)),
         ...recentDeliveredOrders.map((o) =>
