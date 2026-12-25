@@ -210,7 +210,7 @@ export default function DiningList() {
     }
 
     return (
-        <div className="h-full overflow-y-auto bg-slate-50 p-4 lg:p-6">
+        <div className="min-h-screen bg-slate-50 p-4 lg:p-6">
             <div className="max-w-7xl mx-auto">
                 <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
