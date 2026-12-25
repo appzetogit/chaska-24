@@ -96,12 +96,6 @@ export const adminSidebarMenu = [
           { label: "User Carts", path: "/admin/food/orders/user-carts" },
         ],
       },
-      {
-        type: "link",
-        label: "Order Detect Delivery",
-        path: "/admin/food/order-detect-delivery",
-        icon: "Truck",
-      },
     ],
   },
   {

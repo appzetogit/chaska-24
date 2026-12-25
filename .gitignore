@@ -10,6 +10,5 @@ suvio-api.conf
 # forensics, never committed.
 /scratch/quarantine/
 node_modules
-.env
-.env.*
 !.env.example
+config.bat
