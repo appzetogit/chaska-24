@@ -176,20 +176,21 @@
   pointer-events: auto !important;
 }
 
-/* ── Admin tables: header rows stay put while the rows scroll ─────────────────
+/* ── Admin tables: one page-level scrollbar, not a scrollbox inside a scrollbox ──
  *
- * The header used to scroll away with the page, so on a long table you lost
- * track of which column you were reading.
+ * Tables used to get their own capped-height, inner-scrolling box (so their
+ * header row could stay pinned without the whole page scrolling). That put a
+ * second, small scrollbar inside the table card instead of the one normal
+ * page scrollbar at the window edge, which read as "the list is stuck" even
+ * though it scrolled fine. Removed in favour of the simplest thing: the page
+ * itself scrolls, full stop.
  *
- * Making `th` sticky is only half of it. These tables sit in `overflow-x-auto`
- * wrappers, and a box with `overflow-x: auto` computes `overflow-y: auto` too --
- * so the wrapper is already a scroll container, and a sticky child sticks to
- * *it* rather than to the page. With no height on the wrapper it never scrolls
- * vertically, the page scrolls instead, and the header goes with it. Giving the
- * wrapper a height is what makes the sticky header engage.
+ * The column-header row's `position: sticky; top: 0` still works the exact
+ * same way, just against `<main>` (the page's own scroll container) rather
+ * than a per-table box, so it stays pinned while the page scrolls under it.
  *
- * Scoped to `main` on purpose: dialogs portal to the body, and a viewport-based
- * height inside a modal fights the modal's own scrolling.
+ * Scoped to `main` on purpose: dialogs portal to the body, and a
+ * viewport-based height inside a modal fights the modal's own scrolling.
  */
 /* Admin pages are wrapped in `min-h-screen`, which is a full viewport -- but
  * they are not laid out against the viewport. They live inside <main>, which is
@@ -202,23 +203,6 @@
  * is the one place to say it. */
 main .min-h-screen {
   min-height: 100%;
-}
-
-main .overflow-x-auto:has(> table) {
-  /* The variable is measured per table -- see useFitTablesToViewport -- because
-   * one constant cannot describe the chrome above every table: a page with nine
-   * stat cards over it and a page with only a title do not have the same room
-   * left. The fallback is that constant, which is what applies before the
-   * measurement lands. Its floor matters: in a short window the subtraction goes
-   * negative and clamps to zero, hiding the table outright. */
-  max-height: var(--table-max-h, max(12rem, calc(100vh - 20rem)));
-  overflow-y: auto;
-  /* `top: 0` on the header means the top of this box's content, so a wrapper
-   * padded on all sides parks the header below its own edge and leaves a strip
-   * that rows scroll through in full view. The side and bottom padding stay;
-   * only the top has to go, and the header sitting flush is what a pinned
-   * header should look like anyway. */
-  padding-top: 0;
 }
 
 /* Admin tables read at 12-13px, which is small for a screen somebody works in
